@@ -39,6 +39,9 @@ export function publicLinks(services: Service[], uptime: LinkUptime[] = []): Pub
         state = 'stopped'; note = 'App stopped'
       } else if (tunneled && s.tunnel_state === 'misconfigured') {
         state = 'down'; note = 'Tunnel misconfigured'; detail = 'The Cloudflare tunnel token or hostname does not match'
+      } else if (tunneled && !connected && s.tunnel_state === 'starting' && seen && !seen.up) {
+        // Still "starting" after the outside check failed: it is stuck, not on its way.
+        state = 'down'; note = 'Tunnel not connecting'; detail = seen.error || 'cloudflared has not registered with Cloudflare and the link does not answer'
       } else if (tunneled && !connected && s.tunnel_state === 'starting') {
         state = 'starting'; note = 'Connecting'; detail = 'cloudflared is registering with Cloudflare'
       } else if (tunneled && !connected) {

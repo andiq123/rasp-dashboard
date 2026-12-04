@@ -891,8 +891,10 @@ button:not(:disabled), summary { cursor: pointer; }
 .spur-tag { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; color: var(--ink-muted); background: var(--surface-inset); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .spur-tag svg { width: 11px; height: 11px; color: var(--ink-faint); }
 .spur-tag.is-bad svg { color: var(--color-error); }
-a.spur-tag { text-decoration: none; color: var(--color-error); background: color-mix(in oklab, var(--color-error) 9%, transparent); }
-a.spur-tag:hover, a.spur-tag:focus-visible { background: color-mix(in oklab, var(--color-error) 16%, transparent); }
+a.spur-tag { --chip: var(--color-error); text-decoration: none; color: var(--chip); background: color-mix(in oklab, var(--chip) 9%, transparent); }
+a.spur-tag.is-warn { --chip: color-mix(in oklab, var(--color-warning) 70%, var(--color-base-content)); }
+a.spur-tag svg { color: var(--chip); }
+a.spur-tag:hover, a.spur-tag:focus-visible { background: color-mix(in oklab, var(--chip) 16%, transparent); }
 a.spur-tag svg:last-child { margin: 0 -3px 0 -2px; opacity: 0.7; }
 .spur-tag-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 

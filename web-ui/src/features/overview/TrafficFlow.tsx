@@ -289,6 +289,10 @@ function Spur({ branch }: { branch: FlowBranch }) {
   const count = (...states: PublicLink['state'][]) => branch.links.filter((l) => states.includes(l.state)).length
   const down = branch.links.filter((l) => l.state === 'down')
   const waiting = count('starting', 'pending')
+  // The chip under the node shows broken links first, otherwise the ones still coming up.
+  const flagged = down.length ? down : branch.links.filter((l) => l.state === 'starting' || l.state === 'pending')
+  const flagTone = down.length ? 'is-bad' : 'is-warn'
+  const flagWord = down.length ? 'down' : 'connecting'
   // One line that says the worst thing first; stopped apps are expected, not a fault.
   const linkSummary = down.length ? `${down.length} down` : waiting ? `${waiting} connecting` : count('live') ? `${count('live')} live` : 'Apps stopped'
   const busy = branch.appUse.filter((u) => u.in + u.out > 0)
@@ -316,15 +320,14 @@ function Spur({ branch }: { branch: FlowBranch }) {
         }
       />
       <span className="spur-scope"><ShieldOff aria-hidden />Direct, no VPN</span>
-      {/* Only a problem earns a chip; healthy links need no badge. */}
-      {down.length === 1 ? (
-        // One broken link is named and goes straight to the service that owns it.
-        <Link to={down[0].to} viewTransition className="spur-tag is-bad" title={`${down[0].note}. Open ${down[0].name}`}>
-          <Cloud aria-hidden /><span className="spur-tag-name">{down[0].name}</span>link down<ChevronRight aria-hidden />
+      {/* Only a problem earns a chip. It names the link and opens the service that owns it. */}
+      {flagged.length === 1 ? (
+        <Link to={flagged[0].to} viewTransition className={`spur-tag ${flagTone}`} title={`${flagged[0].note}. Open ${flagged[0].name}`}>
+          <Cloud aria-hidden /><span className="spur-tag-name">{flagged[0].name}</span>{flagWord}<ChevronRight aria-hidden />
         </Link>
-      ) : down.length ? (
-        <Link to="/projects" viewTransition className="spur-tag is-bad" title={down.map((l) => `${l.name}: ${l.note}`).join('\n')}>
-          <Cloud aria-hidden />{down.length} links down<ChevronRight aria-hidden />
+      ) : flagged.length ? (
+        <Link to="/projects" viewTransition className={`spur-tag ${flagTone}`} title={flagged.map((l) => `${l.name}: ${l.note}`).join('\n')}>
+          <Cloud aria-hidden />{flagged.length} links {flagWord}<ChevronRight aria-hidden />
         </Link>
       ) : null}
     </div>
