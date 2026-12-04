@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Ban, Cable, Cloud, Cpu, Globe, Package, Lock, ShieldCheck, ShieldOff, Smartphone, Waypoints, Wifi, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowDown, ArrowUp, Ban, Cable, ChevronRight, Cloud, Cpu, Globe, Package, Lock, ShieldCheck, ShieldOff, Smartphone, Waypoints, Wifi, type LucideIcon } from 'lucide-react'
 import type { AppState } from '@/api/types'
 import { AnimatedList } from '@/components/ui/AnimatedList/AnimatedList'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber/AnimatedNumber'
@@ -7,6 +8,7 @@ import { fmtGB, fmtMbps, fmtRate as fmtBytesRate } from '@/lib/format'
 import { Popover } from '@/components/ui/Popover/Popover'
 import { SwapText } from '@/components/ui/SwapText/SwapText'
 import { FlowInfo } from './FlowInfo'
+import type { PublicLink } from './publicLinks'
 
 export type NodeState = 'ok' | 'bad' | 'busy' | 'idle'
 /** flow: traffic moving · blocked: stopped at the next hop · busy: being repaired · idle: nothing to carry */
@@ -201,8 +203,8 @@ function FlowLink({ state, rate, scope, requester = 'end', vertical = false }: {
 export type NetUse = { name: string; in: number; out: number; connections: number }
 export type FlowBranch = {
   apps: number
-  links: number
-  liveLinks: number
+  /** Public links, worst first. */
+  links: PublicLink[]
   internet: boolean
   /** Apps using the internet right now, busiest first. */
   appUse: NetUse[]
@@ -247,6 +249,29 @@ function UseList({ items }: { items: NetUse[] }) {
   )
 }
 
+const publicTone: Record<PublicLink['state'], string> = { live: 'tone-ok', pending: 'tone-warn', starting: 'tone-warn', down: 'tone-bad', stopped: 'tone-idle' }
+const LINK_ROWS = 6
+
+/** Every public link by name with its state; each row opens the service that owns it. */
+function LinkList({ links }: { links: PublicLink[] }) {
+  const rest = links.length - LINK_ROWS
+  return (
+    <ul className="link-list">
+      {links.slice(0, LINK_ROWS).map((l) => (
+        <li key={l.key}>
+          <Link to={l.to} viewTransition className={`link-row is-${l.state} ${publicTone[l.state]}`} title={l.detail || undefined}>
+            <i className="link-dot" aria-hidden />
+            <span className="use-name">{l.name}</span>
+            <span className="link-note">{l.note}</span>
+            <ChevronRight aria-hidden />
+          </Link>
+        </li>
+      ))}
+      {rest > 0 ? <li className="link-more">and {rest} more</li> : null}
+    </ul>
+  )
+}
+
 /**
  * Spur under the Pi: deployed apps run on the Pi itself. Their internet traffic
  * (and visitors arriving through public links via cloudflared) goes back
@@ -261,7 +286,11 @@ function Spur({ branch }: { branch: FlowBranch }) {
     state: branch.apps ? 'ok' : 'idle',
     active: rate.down + rate.up >= ACTIVE_BPS,
   }
-  const linksOk = !branch.links || branch.liveLinks === branch.links
+  const count = (...states: PublicLink['state'][]) => branch.links.filter((l) => states.includes(l.state)).length
+  const down = branch.links.filter((l) => l.state === 'down')
+  const waiting = count('starting', 'pending')
+  // One line that says the worst thing first; stopped apps are expected, not a fault.
+  const linkSummary = down.length ? `${down.length} down` : waiting ? `${waiting} connecting` : count('live') ? `${count('live')} live` : 'Apps stopped'
   const busy = branch.appUse.filter((u) => u.in + u.out > 0)
   return (
     <div className="flow-spur" aria-label="Apps on the Pi use Ethernet directly, not the VPN">
@@ -276,10 +305,11 @@ function Spur({ branch }: { branch: FlowBranch }) {
               <span className="pop-label"><Package aria-hidden />Using internet</span>
               {busy.length ? <UseList items={busy} /> : <p className="pop-line">None right now</p>}
             </div>
-            {branch.links ? (
+            {branch.links.length ? (
               <div className="pop-section">
-                <span className="pop-label"><Cloud aria-hidden />Public links<em className={linksOk ? '' : 'is-bad'}>{branch.liveLinks}/{branch.links} live</em></span>
-                <div className="use-row"><span className="use-name is-muted">Estimated</span><Rates rate={branch.linkUse} /></div>
+                <span className="pop-label"><Cloud aria-hidden />Public links<em className={down.length ? 'is-bad' : waiting ? 'is-warn' : count('live') ? '' : 'is-idle'}>{linkSummary}</em></span>
+                <LinkList links={branch.links} />
+                <div className="use-row"><span className="use-name is-muted">Visitor traffic, estimated</span><Rates rate={branch.linkUse} /></div>
               </div>
             ) : null}
           </div>
@@ -287,8 +317,15 @@ function Spur({ branch }: { branch: FlowBranch }) {
       />
       <span className="spur-scope"><ShieldOff aria-hidden />Direct, no VPN</span>
       {/* Only a problem earns a chip; healthy links need no badge. */}
-      {!linksOk ? (
-        <span className="spur-tag is-bad" title="Public links live"><Cloud aria-hidden />{branch.links - branch.liveLinks} of {branch.links} links down</span>
+      {down.length === 1 ? (
+        // One broken link is named and goes straight to the service that owns it.
+        <Link to={down[0].to} viewTransition className="spur-tag is-bad" title={`${down[0].note}. Open ${down[0].name}`}>
+          <Cloud aria-hidden /><span className="spur-tag-name">{down[0].name}</span>link down<ChevronRight aria-hidden />
+        </Link>
+      ) : down.length ? (
+        <Link to="/projects" viewTransition className="spur-tag is-bad" title={down.map((l) => `${l.name}: ${l.note}`).join('\n')}>
+          <Cloud aria-hidden />{down.length} links down<ChevronRight aria-hidden />
+        </Link>
       ) : null}
     </div>
   )

@@ -16,9 +16,10 @@ import {
   TriangleAlert,
   Wrench,
 } from 'lucide-react'
-import { fetchConfig, fetchGroups, fetchServices, hotspotAction, saveConfig, setMode } from '@/api/endpoints'
+import { fetchConfig, fetchGroups, fetchServices, fetchUptime, hotspotAction, saveConfig, setMode } from '@/api/endpoints'
 import { queryKeys } from '@/api/queryKeys'
 import type { Service } from '@/api/types'
+import { publicLinks } from './publicLinks'
 import { AnimatedList } from '@/components/ui/AnimatedList/AnimatedList'
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber/AnimatedNumber'
 import { Button } from '@/components/ui/Button/Button'
@@ -75,6 +76,8 @@ export function OverviewPage() {
     })),
   })
   const allServices: Service[] = svcQueries.flatMap((q) => q.data || [])
+  // Link health as seen from the internet, shared with the service cards (same cached query).
+  const uptimeQ = useQuery({ queryKey: queryKeys.uptime, queryFn: fetchUptime, refetchInterval: 60_000 })
   const host = hostCapacity(state.device_metrics)
   const reserved = reservedFromServices(allServices)
   const used = appUsage(allServices)
@@ -228,8 +231,7 @@ export function OverviewPage() {
   const branch: FlowBranch | undefined = state.routing?.apps_direct && allServices.length
     ? {
         apps: allServices.filter((s) => (s.type === 'go' || s.type === 'redis') && s.running).length,
-        links: allServices.filter((s) => s.public_url || s.tunnel_active).length,
-        liveLinks: allServices.filter((s) => (s.public_url || s.tunnel_active) && (s.tunnel_connected || s.tunnel_state === 'connected')).length,
+        links: publicLinks(allServices, uptimeQ.data),
         internet: !!state.uplink?.internet,
         appUse: appUse,
         // cloudflared speaks QUIC, which has no per-socket counters: estimate it as

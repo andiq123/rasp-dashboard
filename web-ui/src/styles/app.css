@@ -738,8 +738,8 @@ button:not(:disabled), summary { cursor: pointer; }
 .flow-node { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; min-width: 56px; max-width: 104px; text-align: center; }
 .flow-node .flow-label, .flow-node .flow-detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 /* While one step's popup is open, the rest of the diagram steps back so nothing competes with it. */
-.flow-wrap :is(.pop-trigger, .flow-link, .spur-tags, .flow-rates) { transition: opacity var(--dur-base) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard); }
-.flow-wrap:has(.pop-trigger[aria-expanded='true']) :is(.pop-trigger:not([aria-expanded='true']), .flow-link, .spur-tags, .flow-rates) { opacity: 0.3; }
+.flow-wrap :is(.pop-trigger, .flow-link, .spur-tag, .spur-scope, .flow-rates) { transition: opacity var(--dur-base) var(--ease-standard), background-color var(--dur-quick) var(--ease-standard); }
+.flow-wrap:has(.pop-trigger[aria-expanded='true']) :is(.pop-trigger:not([aria-expanded='true']), .flow-link, .spur-tag, .spur-scope, .flow-rates) { opacity: 0.3; }
 .flow-icon {
   display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 11px;
   color: var(--tone); background: color-mix(in oklab, var(--tone) 13%, var(--surface-panel));
@@ -796,6 +796,20 @@ button:not(:disabled), summary { cursor: pointer; }
 .pop-label svg { width: 12px; height: 12px; color: var(--ink-faint); }
 .pop-label em { margin-left: auto; font-style: normal; font-weight: 600; color: var(--color-success); }
 .pop-label em.is-bad { color: var(--color-error); }
+.pop-label em.is-warn { color: var(--color-warning); }
+.pop-label em.is-idle { color: var(--ink-muted); }
+/* Public links by name: state dot, reason, and a way into the service. */
+.link-list { display: grid; margin: 2px 0; padding: 0; list-style: none; }
+.link-row { display: flex; align-items: center; gap: 8px; margin: 0 -6px; padding: 5px 6px; border-radius: 7px; font-size: var(--text-micro); color: inherit; text-decoration: none; transition: background-color var(--dur-quick) var(--ease-standard); }
+.link-row:hover, .link-row:focus-visible { background: var(--surface-inset); }
+.link-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
+.link-row.is-stopped .link-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-faint); }
+.link-note { margin-left: auto; flex: none; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.link-row:is(.is-down, .is-starting, .is-pending) .link-note { color: var(--tone); font-weight: 600; }
+.link-row.is-stopped .use-name { font-weight: 500; color: var(--ink-muted); }
+.link-row > svg { flex: none; width: 12px; height: 12px; margin-left: -4px; color: var(--ink-faint); transition: translate var(--dur-quick) var(--ease-standard); }
+.link-row:hover > svg { translate: 2px 0; color: var(--ink-muted); }
+.link-more { padding: 3px 0 0 14px; font-size: var(--text-micro); color: var(--ink-faint); }
 
 .flow-link.is-flow, .flow-link.is-blocked, .flow-link.is-busy { animation: link-wake var(--dur-slow) var(--ease-standard); }
 /* Held traffic: packets arrive, hit the barrier and fade. */
@@ -877,6 +891,10 @@ button:not(:disabled), summary { cursor: pointer; }
 .spur-tag { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; color: var(--ink-muted); background: var(--surface-inset); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .spur-tag svg { width: 11px; height: 11px; color: var(--ink-faint); }
 .spur-tag.is-bad svg { color: var(--color-error); }
+a.spur-tag { text-decoration: none; color: var(--color-error); background: color-mix(in oklab, var(--color-error) 9%, transparent); }
+a.spur-tag:hover, a.spur-tag:focus-visible { background: color-mix(in oklab, var(--color-error) 16%, transparent); }
+a.spur-tag svg:last-child { margin: 0 -3px 0 -2px; opacity: 0.7; }
+.spur-tag-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 
 /* Text and numbers that change animate in place; unchanged text never moves. */
 .swap-text { display: inline-block; }
